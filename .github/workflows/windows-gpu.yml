@@ -20,11 +20,14 @@ jobs:
         with:
           bun-version: "1.2.21"
 
-      - name: Install Vulkan SDK
-        uses: humbletim/install-vulkan-sdk@v1.2
-        with:
-          version: latest
-          cache: true
+      - name: Install Vulkan SDK (official LunarG installer)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe" -OutFile "$env:RUNNER_TEMP\vulkan-sdk.exe"
+          Start-Process -Wait -FilePath "$env:RUNNER_TEMP\vulkan-sdk.exe" -ArgumentList "--root","C:\VulkanSDK","--accept-licenses","--default-answer","--confirm-command","install"
+          "VULKAN_SDK=C:\VulkanSDK" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "C:\VulkanSDK\Bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Get-ChildItem C:\VulkanSDK\Lib\vulkan-1.lib, C:\VulkanSDK\Bin\glslc.exe
 
       - uses: swatinem/rust-cache@v2
         with:
@@ -32,6 +35,11 @@ jobs:
 
       - run: bun install --frozen-lockfile
       - run: bun run setup:bundle
+
+      - name: Pre-create output folders (ort-sys copies DLLs into them)
+        shell: pwsh
+        run: |
+          foreach ($d in "release","release\examples","release\deps") { New-Item -ItemType Directory -Force -Path "src-tauri\target\x86_64-pc-windows-msvc\$d" | Out-Null }
 
       - name: Pre-build Rust
         run: cargo build --release --target x86_64-pc-windows-msvc
