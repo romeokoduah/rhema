@@ -36,17 +36,30 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run setup:bundle
 
+      - name: Set up MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Enable Developer Mode (lets build scripts create symlinks)
+        shell: pwsh
+        run: reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v "AllowDevelopmentWithoutDevLicense" /d "1"
+
       - name: Pre-create output folders (ort-sys copies DLLs into them)
         shell: pwsh
         run: |
           foreach ($d in "release","release\examples","release\deps") { New-Item -ItemType Directory -Force -Path "src-tauri\target\x86_64-pc-windows-msvc\$d" | Out-Null }
 
       - name: Pre-build Rust
+        env:
+          CMAKE_GENERATOR: Ninja
+          RUST_BACKTRACE: "1"
         run: cargo build --release --target x86_64-pc-windows-msvc
         working-directory: src-tauri
 
       - uses: tauri-apps/tauri-action@v0
         env:
+          CMAKE_GENERATOR: Ninja
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           args: --target x86_64-pc-windows-msvc
