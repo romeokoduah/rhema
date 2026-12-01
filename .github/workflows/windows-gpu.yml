@@ -75,3 +75,10 @@ jobs:
         with:
           name: rhema-windows-gpu
           path: C:/t/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+
+      - name: Diagnose ort-sys binaries (on failure)
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Force "$env:LOCALAPPDATA\ort.pyke.io" -ErrorAction SilentlyContinue | Select-Object FullName,Length,LinkType,Target | Format-Table -AutoSize | Out-String -Width 400
+          Get-ChildItem -Force C:\t, C:\t\x86_64-pc-windows-msvc\release -ErrorAction SilentlyContinue | Select-Object FullName,LinkType | Format-Table -AutoSize | Out-String -Width 400
