@@ -224,10 +224,30 @@ impl SttProvider for WhisperProvider {
         let inf_cancelled = cancelled.clone();
         let inf_event_tx = event_tx.clone();
         let inf_handle = tokio::task::spawn_blocking(move || {
-            let ctx = match WhisperContext::new_with_params(
-                &model_path,
-                WhisperContextParameters::default(),
-            ) {
+            // Route whisper.cpp / ggml (incl. Vulkan) logs into rhema.log so GPU
+            // problems are visible instead of a silent crash.
+            static LOG_HOOKS: std::sync::Once = std::sync::Once::new();
+            LOG_HOOKS.call_once(whisper_rs::install_logging_hooks);
+
+            let mut ctx_params = WhisperContextParameters::default();
+            // RHEMA_WHISPER_GPU=0 forces CPU; anything else (or unset) uses the GPU.
+            let use_gpu = std::env::var("RHEMA_WHISPER_GPU").map(|v| v != "0").unwrap_or(true);
+            ctx_params.use_gpu(use_gpu);
+            // Flash attention on the Vulkan backend is a known crash source on
+            // some Windows drivers; keep it off for stability.
+            ctx_params.flash_attn(false);
+            if let Some(dev) = std::env::var("RHEMA_WHISPER_GPU_DEVICE")
+                .ok()
+                .and_then(|v| v.trim().parse::<i32>().ok())
+            {
+                ctx_params.gpu_device(dev);
+            }
+            log::info!(
+                "[Whisper] Loading model (use_gpu={use_gpu}, flash_attn=false, gpu_device_env={:?})",
+                std::env::var("RHEMA_WHISPER_GPU_DEVICE").ok()
+            );
+
+            let ctx = match WhisperContext::new_with_params(&model_path, ctx_params) {
                 Ok(ctx) => ctx,
                 Err(e) => {
                     log::error!("[Whisper] Failed to load model: {e}");
