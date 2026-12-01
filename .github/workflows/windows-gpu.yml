@@ -9,6 +9,10 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 90
+    env:
+      # Short build folder: whisper.cpp's Vulkan shader build and ort-sys both
+      # exceed Windows' 260-character path limit under the default target dir.
+      CARGO_TARGET_DIR: C:\t
     steps:
       - uses: actions/checkout@v5
 
@@ -68,4 +72,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rhema-windows-gpu
-          path: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          path: C:/t/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
