@@ -59,7 +59,6 @@ jobs:
           CMAKE_GENERATOR: Ninja
           RUST_BACKTRACE: "1"
         run: |
-          cargo build --release --target x86_64-pc-windows-msvc -p ort-sys -j 1
           cargo build --release --target x86_64-pc-windows-msvc
         working-directory: src-tauri
 
