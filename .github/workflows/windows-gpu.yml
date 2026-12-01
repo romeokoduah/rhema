@@ -5,6 +5,9 @@ on:
   push:
     branches: [windows-gpu-whisper]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -74,6 +77,15 @@ jobs:
         with:
           name: rhema-windows-gpu
           path: C:/t/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+
+      - name: Publish installer as a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gpu-whisper-${{ github.run_number }}
+          name: Rhema Windows (GPU Whisper, Vulkan) build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: Rhema for Windows built with Vulkan GPU acceleration for local Whisper transcription.
+          files: C:/t/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
 
       - name: Diagnose ort-sys binaries (on failure)
         if: failure()
